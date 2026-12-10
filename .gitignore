@@ -1,3 +1,5 @@
 .vs/
 bin/
 obj/
+# Visual Studio per-user settings
+*.csproj.user

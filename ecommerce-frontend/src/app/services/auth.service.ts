@@ -4,7 +4,8 @@ import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { LoginRequest, LoginResponse, SignupRequest, User } from '../models';
 
-export const API_URL = 'https://ecommerce-backend-kgak.onrender.com/api';
+// Learning project: the API runs locally (see README.md -> Run the Project Locally).
+export const API_URL = 'http://localhost:5067/api';
 @Injectable({
   providedIn: 'root'
 })

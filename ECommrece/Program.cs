@@ -14,16 +14,30 @@ builder.Services.AddControllers()
             ReferenceHandler.IgnoreCycles;
     });
 
+// Allowed frontend origins come from configuration (Cors:AllowedOrigins)
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowAngular", policy =>
     {
-        policy.WithOrigins("https://e-commerce-r0wp.onrender.com") 
-              .AllowAnyMethod()                     
-              .AllowAnyHeader()                     
-              .AllowCredentials();                 
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyMethod()
+              .AllowAnyHeader()
+              .AllowCredentials();
     });
 });
+
+// The JWT signing key is a secret: it must come from user-secrets or an
+// environment variable (Jwt__Key), never from a committed config file.
+var jwtKey = builder.Configuration["Jwt:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+{
+    throw new InvalidOperationException(
+        "Jwt:Key is not configured (or is shorter than 32 bytes). " +
+        "Set it with 'dotnet user-secrets set \"Jwt:Key\" \"<long random value>\"' " +
+        "or the environment variable 'Jwt__Key'. See README.md.");
+}
 
 builder.Services.AddAuthentication(options =>
 {
@@ -51,9 +65,7 @@ builder.Services.AddAuthentication(options =>
 
             IssuerSigningKey =
                 new SymmetricSecurityKey(
-                    Encoding.UTF8.GetBytes(
-                        builder.Configuration["Jwt:Key"]!
-                    )
+                    Encoding.UTF8.GetBytes(jwtKey)
                 )
         };
 });
@@ -92,7 +104,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
-app.UseHttpsRedirection();
+// In Development the Angular app calls the API over http://localhost:5067,
+// so only force HTTPS outside Development.
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHttpsRedirection();
+}
 
 app.UseAuthorization();
 
