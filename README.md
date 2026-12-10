@@ -2,7 +2,7 @@
 
 A full-stack e-commerce platform composed of an Angular frontend and an ASP.NET Core 9.0 REST API backend. The project allows users to browse products and categories, register and log in, manage a shopping cart, create orders, process payments, and submit product reviews, while also offering an admin dashboard for management tasks.
 
-> Project status: this repository contains a working full-stack e-commerce application with authentication, catalog, cart, order management, payments, product reviews, and admin features.
+> **Project status: learning project, runs locally.** I built this to practise ASP.NET Core Web API, EF Core, JWT authentication and Angular. It is meant to be run on your own machine: the backend is not kept online, so the Angular build published on GitHub Pages only shows data when the API is running locally on `http://localhost:5067`.
 
 ## Key Features
 
@@ -134,15 +134,24 @@ Order
 
 ### Backend Setup
 
-1. Update the connection string in `ECommrece/appsettings.json` to match your SQL Server setup.
-2. Run:
+1. Update the connection string in `ECommrece/appsettings.json` to match your SQL Server setup (or set the `ConnectionStrings__DefaultConnection` environment variable).
+2. Set a JWT signing key (at least 32 characters). It is **not** stored in `appsettings.json`; the API refuses to start without it:
 
 ```bash
 cd ECommrece
+dotnet user-secrets set "Jwt:Key" "$(openssl rand -base64 48)"
+```
+
+   Or use an environment variable instead: `export Jwt__Key="<long random value>"`.
+3. Run:
+
+```bash
 dotnet restore
 dotnet ef database update
 dotnet run
 ```
+
+The API listens on `http://localhost:5067` (the Angular app's `API_URL` points there). Allowed frontend origins are configured in `Cors:AllowedOrigins` (`http://localhost:4200` by default).
 
 The app will register services, connect to SQL Server, and run `DbSeeder` on startup. OpenAPI and HTTP files are also included for API exploration during development.
 
@@ -197,19 +206,15 @@ Note: if the database runs outside the container, update the connection string a
 
 ## Security and Configuration
 
-Configuration values are defined in `ECommrece/appsettings.json`, including:
+Non-secret configuration lives in `ECommrece/appsettings.json`:
 
 - `ConnectionStrings:DefaultConnection`
-- `Jwt:Key`
-- `Jwt:Issuer`
-- `Jwt:Audience`
+- `Jwt:Issuer`, `Jwt:Audience`
+- `Cors:AllowedOrigins`
 
-> Important: do not commit real production secrets. Store them in user secrets, environment variables, or a secure secret manager before deployment.
-
-Example:
+The JWT signing key (`Jwt:Key`) is a secret and is left empty in the repository. Provide it with .NET user-secrets (the project already has a `UserSecretsId`) or the `Jwt__Key` environment variable:
 
 ```bash
-dotnet user-secrets init
 dotnet user-secrets set "Jwt:Key" "replace-with-a-long-random-secret"
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" "your-connection-string"
 ```
@@ -231,7 +236,6 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" "your-connection-s
 
 ## Suggested Improvements Before Production
 
-- Move JWT and DB secrets out of version-controlled config files.
 - Add environment-specific configuration for development and production.
 - Add backend tests for controllers and order/payment workflows.
 - Add integration tests for the `Cart → Order → Payment` flow.
